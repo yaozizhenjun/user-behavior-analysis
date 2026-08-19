@@ -10,12 +10,10 @@ import com.yaozizhenjun.uba.domain.query.model.QueryFilter;
 import com.yaozizhenjun.uba.domain.query.model.QueryMeasure;
 import com.yaozizhenjun.uba.domain.query.model.QuerySignature;
 import com.yaozizhenjun.uba.domain.query.model.QueryTimeWindow;
-import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@Service
 public class LogicalQueryPlanBuilder {
 
     public LogicalQueryPlan build(AnalysisConfig config) {
@@ -62,7 +60,7 @@ public class LogicalQueryPlanBuilder {
     private List<QueryFilter> toFilters(List<FilterCondition> conditions) {
         List<QueryFilter> filters = new ArrayList<QueryFilter>();
         for (FilterCondition condition : conditions) {
-            filters.add(new QueryFilter(condition.getField(), condition.getOperator(), condition.getValue()));
+            filters.add(new QueryFilter(condition.getField(), condition.getOperator(), condition.getValues()));
         }
         return filters;
     }
@@ -78,13 +76,24 @@ public class LogicalQueryPlanBuilder {
     }
 
     private QuerySignature buildSignature(AnalysisConfig config) {
-        String signature = config.getResource().getResourceId()
-                + "|" + config.getTimeRange().getStartDate()
-                + "|" + config.getTimeRange().getEndDate()
-                + "|" + config.getTimeGranularity()
-                + "|d" + config.getDimensions().size()
-                + "|m" + config.getMetrics().size()
-                + "|f" + config.getFilters().getConditions().size();
-        return new QuerySignature(signature);
+        StringBuilder signature = new StringBuilder();
+        signature.append(config.getResource().getResourceId())
+                .append("|").append(config.getTimeRange().getStartDate())
+                .append("|").append(config.getTimeRange().getEndDate())
+                .append("|").append(config.getTimeGranularity());
+        for (DimensionSpec dimension : config.getDimensions()) {
+            signature.append("|d:").append(dimension.getField()).append(":").append(dimension.getAlias());
+        }
+        for (MetricSpec metric : config.getMetrics()) {
+            signature.append("|m:").append(metric.getField())
+                    .append(":").append(metric.getAggregation())
+                    .append(":").append(metric.getRollingWindowDays());
+        }
+        for (FilterCondition filter : config.getFilters().getConditions()) {
+            signature.append("|f:").append(filter.getField())
+                    .append(":").append(filter.getOperator())
+                    .append(":").append(filter.getValues());
+        }
+        return new QuerySignature(signature.toString());
     }
 }

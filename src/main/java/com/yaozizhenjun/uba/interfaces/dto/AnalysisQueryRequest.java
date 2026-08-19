@@ -1,12 +1,17 @@
 package com.yaozizhenjun.uba.interfaces.dto;
 
 import javax.validation.constraints.NotBlank;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 public class AnalysisQueryRequest {
 
     private String tenantId;
     private String userId;
+    private String userName;
+    private List<String> departmentIds;
+    private Map<String, List<String>> userAttributes;
     private boolean preRun;
 
     @NotBlank
@@ -39,6 +44,30 @@ public class AnalysisQueryRequest {
 
     public void setUserId(String userId) {
         this.userId = userId;
+    }
+
+    public String getUserName() {
+        return userName;
+    }
+
+    public void setUserName(String userName) {
+        this.userName = userName;
+    }
+
+    public List<String> getDepartmentIds() {
+        return departmentIds == null ? Collections.<String>emptyList() : departmentIds;
+    }
+
+    public void setDepartmentIds(List<String> departmentIds) {
+        this.departmentIds = departmentIds;
+    }
+
+    public Map<String, List<String>> getUserAttributes() {
+        return userAttributes == null ? Collections.<String, List<String>>emptyMap() : userAttributes;
+    }
+
+    public void setUserAttributes(Map<String, List<String>> userAttributes) {
+        this.userAttributes = userAttributes;
     }
 
     public boolean isPreRun() {

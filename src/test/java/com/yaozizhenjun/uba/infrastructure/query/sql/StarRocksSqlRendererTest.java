@@ -41,6 +41,7 @@ class StarRocksSqlRendererTest {
 
         SqlPlan sqlPlan = new StarRocksSqlRenderer().render(plan, accelerationPlan);
 
+        assertThat(sqlPlan.getSql()).contains("acceleration_plan=default");
         assertThat(sqlPlan.getSql()).contains("DATE '2026-06-25' AS window_start");
         assertThat(sqlPlan.getSql()).contains("dt >= DATE '2026-06-25'");
         assertThat(sqlPlan.getSql()).contains("e.dt >= d.window_start");

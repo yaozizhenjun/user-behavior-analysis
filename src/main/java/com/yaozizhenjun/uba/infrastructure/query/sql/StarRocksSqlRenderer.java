@@ -1,6 +1,7 @@
 package com.yaozizhenjun.uba.infrastructure.query.sql;
 
 import com.yaozizhenjun.uba.application.port.SqlRenderer;
+import com.yaozizhenjun.uba.domain.acceleration.model.AccelerationCandidate;
 import com.yaozizhenjun.uba.domain.acceleration.model.AccelerationPlan;
 import com.yaozizhenjun.uba.domain.acceleration.model.EngineType;
 import com.yaozizhenjun.uba.domain.analysis.model.MetricAggregation;
@@ -13,7 +14,9 @@ import com.yaozizhenjun.uba.domain.query.model.SqlPlan;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 @Component
 public class StarRocksSqlRenderer implements SqlRenderer {
@@ -30,7 +33,33 @@ public class StarRocksSqlRenderer implements SqlRenderer {
         String sql = logicalQueryPlan.hasRollingMeasure()
                 ? renderRollingSql(logicalQueryPlan)
                 : renderNormalSql(logicalQueryPlan);
-        return new SqlPlan(sql, Collections.<Object>emptyList());
+        return new SqlPlan(renderPlanComment(accelerationPlan) + "\n" + sql, Collections.<Object>emptyList());
+    }
+
+    private String renderPlanComment(AccelerationPlan accelerationPlan) {
+        StringBuilder comment = new StringBuilder();
+        comment.append("/* acceleration_plan=")
+                .append(accelerationPlan.getPlanId())
+                .append(", estimated_cost=")
+                .append(accelerationPlan.getCostEstimate().getEstimatedCost())
+                .append(", strategies=");
+        if (accelerationPlan.getCandidates().isEmpty()) {
+            comment.append("BASELINE");
+        } else {
+            boolean first = true;
+            for (AccelerationCandidate candidate : accelerationPlan.getCandidates()) {
+                if (!candidate.isSelected()) {
+                    continue;
+                }
+                if (!first) {
+                    comment.append("+");
+                }
+                comment.append(candidate.getType().name());
+                first = false;
+            }
+        }
+        comment.append(" */");
+        return comment.toString();
     }
 
     private String renderRollingSql(LogicalQueryPlan plan) {
@@ -169,7 +198,32 @@ public class StarRocksSqlRenderer implements SqlRenderer {
         if ("LTE".equals(operator)) {
             return filter.getField() + " <= '" + escape(filter.getValue()) + "'";
         }
+        if ("IN".equals(operator)) {
+            return filter.getField() + " IN (" + renderValues(filter.getValues()) + ")";
+        }
+        if ("NOT_IN".equals(operator)) {
+            return filter.getField() + " NOT IN (" + renderValues(filter.getValues()) + ")";
+        }
         return filter.getField() + " = '" + escape(filter.getValue()) + "'";
+    }
+
+    private String renderValues(List<String> values) {
+        List<String> quotedValues = new ArrayList<String>();
+        for (String value : values) {
+            quotedValues.add("'" + escape(value) + "'");
+        }
+        return quotedValues.isEmpty() ? "'__EMPTY_FILTER__'" : join(quotedValues);
+    }
+
+    private String join(List<String> values) {
+        StringBuilder joined = new StringBuilder();
+        for (String value : values) {
+            if (joined.length() > 0) {
+                joined.append(", ");
+            }
+            joined.append(value);
+        }
+        return joined.toString();
     }
 
     private String qualify(String field, String tableAlias) {

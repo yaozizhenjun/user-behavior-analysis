@@ -15,6 +15,7 @@ import com.yaozizhenjun.uba.domain.analysis.model.MetricSpec;
 import com.yaozizhenjun.uba.domain.analysis.model.ResourceRef;
 import com.yaozizhenjun.uba.domain.analysis.model.TimeGranularity;
 import com.yaozizhenjun.uba.domain.analysis.model.TimeRange;
+import com.yaozizhenjun.uba.domain.permission.model.UserPermissionContext;
 import com.yaozizhenjun.uba.interfaces.dto.AnalysisQueryRequest;
 import com.yaozizhenjun.uba.interfaces.dto.AnalysisQueryResponse;
 import com.yaozizhenjun.uba.interfaces.dto.DimensionRequest;
@@ -43,10 +44,22 @@ public class AnalysisQueryController {
 
     @PostMapping("/query")
     public AnalysisQueryResponse query(@Valid @RequestBody AnalysisQueryRequest request) {
-        AnalysisQueryResult result = analysisQueryApplicationService.query(toConfig(request), toContext(request));
+        AnalysisQueryResult result = analysisQueryApplicationService.query(
+                toConfig(request),
+                toContext(request),
+                new UserPermissionContext(
+                        defaultString(request.getUserId(), "anonymous"),
+                        request.getUserName(),
+                        request.getDepartmentIds(),
+                        request.getUserAttributes()
+                )
+        );
         AnalysisQueryResponse response = new AnalysisQueryResponse();
         response.setSql(result.getSql());
         response.setCacheKey(result.getCacheKey());
+        response.setSelectedPlanId(result.getSelectedPlanId());
+        response.setCandidatePlanCount(result.getCandidatePlanCount());
+        response.setSelectedPlanCost(result.getSelectedPlanCost());
         response.setAccelerationStrategies(result.getAccelerationStrategies());
         response.setRows(result.getRows());
         return response;
@@ -111,7 +124,9 @@ public class AnalysisQueryController {
         }
         List<FilterCondition> filters = new ArrayList<FilterCondition>();
         for (FilterRequest request : requests) {
-            filters.add(new FilterCondition(request.getField(), request.getOperator(), request.getValue()));
+            filters.add(request.getValues() == null || request.getValues().isEmpty()
+                    ? new FilterCondition(request.getField(), request.getOperator(), request.getValue())
+                    : new FilterCondition(request.getField(), request.getOperator(), request.getValues()));
         }
         return filters;
     }
