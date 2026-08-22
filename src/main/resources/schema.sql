@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS row_permission_resource (
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     rule_count INT NOT NULL DEFAULT 0,
     policy_version BIGINT NOT NULL DEFAULT 0,
+    lock_version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP NOT NULL,
     CONSTRAINT uk_row_permission_resource_id UNIQUE (resource_id)

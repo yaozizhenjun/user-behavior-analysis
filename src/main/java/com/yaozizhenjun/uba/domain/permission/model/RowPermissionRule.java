@@ -9,8 +9,6 @@ import java.util.Set;
 
 public class RowPermissionRule {
 
-    public static final String DENY_ALL_VALUE = "__ROW_PERMISSION_DENY_ALL__";
-
     private final Long id;
     private final String resourceId;
     private String ruleName;
@@ -97,7 +95,7 @@ public class RowPermissionRule {
     public List<ResolvedRowFilter> resolveFilters(UserPermissionContext userContext) {
         List<ResolvedRowFilter> resolved = new ArrayList<ResolvedRowFilter>();
         for (RowFilterExpression expression : filterExpressions) {
-            resolved.add(expression.resolve(userContext, DENY_ALL_VALUE));
+            resolved.add(expression.resolve(userContext));
         }
         return resolved;
     }

@@ -15,13 +15,15 @@ public class AnalysisRowPermissionEnhancer {
 
     public AnalysisConfig enhance(AnalysisConfig original, RowPermissionDecision decision) {
         List<FilterCondition> filters = new ArrayList<FilterCondition>(
-                original.getFilters().getConditions());
+                decision.getFilters().size());
         for (ResolvedRowFilter rowFilter : decision.getFilters()) {
-            filters.add(new FilterCondition(
-                    rowFilter.getFieldName(),
-                    rowFilter.getOperator().name(),
-                    rowFilter.getValues()
-            ));
+            filters.add(rowFilter.isAlwaysFalse()
+                    ? FilterCondition.alwaysFalse()
+                    : new FilterCondition(
+                            rowFilter.getFieldName(),
+                            rowFilter.getOperator().name(),
+                            rowFilter.getValues()
+                    ));
         }
         return new AnalysisConfig(
                 original.getResource(),
@@ -29,7 +31,7 @@ public class AnalysisRowPermissionEnhancer {
                 original.getTimeGranularity(),
                 original.getDimensions(),
                 original.getMetrics(),
-                new FilterTree("AND", filters)
+                FilterTree.and(original.getFilters(), filters)
         );
     }
 }

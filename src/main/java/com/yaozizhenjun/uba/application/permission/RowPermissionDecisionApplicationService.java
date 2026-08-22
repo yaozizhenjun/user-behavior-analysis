@@ -1,5 +1,6 @@
 package com.yaozizhenjun.uba.application.permission;
 
+import com.yaozizhenjun.uba.application.port.UserPermissionContextProvider;
 import com.yaozizhenjun.uba.domain.permission.model.ResolvedRowFilter;
 import com.yaozizhenjun.uba.domain.permission.model.RowPermissionDecision;
 import com.yaozizhenjun.uba.domain.permission.model.RowPermissionResource;
@@ -21,15 +22,18 @@ public class RowPermissionDecisionApplicationService {
 
     private final RowPermissionResourceRepository resourceRepository;
     private final RowPermissionRuleRepository ruleRepository;
+    private final UserPermissionContextProvider userPermissionContextProvider;
 
     public RowPermissionDecisionApplicationService(RowPermissionResourceRepository resourceRepository,
-                                                   RowPermissionRuleRepository ruleRepository) {
+                                                   RowPermissionRuleRepository ruleRepository,
+                                                   UserPermissionContextProvider userPermissionContextProvider) {
         this.resourceRepository = resourceRepository;
         this.ruleRepository = ruleRepository;
+        this.userPermissionContextProvider = userPermissionContextProvider;
     }
 
     @Transactional(readOnly = true)
-    public RowPermissionDecision decide(String resourceId, UserPermissionContext userContext) {
+    public RowPermissionDecision decide(String resourceId, String userId) {
         Optional<RowPermissionResource> optionalResource = resourceRepository.findByResourceId(resourceId);
         if (!optionalResource.isPresent() || !optionalResource.get().isEnabled()) {
             return new RowPermissionDecision(resourceId, 0L,
@@ -37,6 +41,7 @@ public class RowPermissionDecisionApplicationService {
         }
 
         RowPermissionResource resource = optionalResource.get();
+        UserPermissionContext userContext = userPermissionContextProvider.resolve(userId);
         List<Long> matchedRuleIds = new ArrayList<Long>();
         List<ResolvedRowFilter> resolvedFilters = new ArrayList<ResolvedRowFilter>();
         for (RowPermissionRule rule : ruleRepository.findByResourceIdAndStatus(resourceId, RuleStatus.ENABLED)) {

@@ -14,7 +14,7 @@ public class LogicalQueryPlan {
     private final TimeGranularity timeGranularity;
     private final List<QueryDimension> dimensions;
     private final List<QueryMeasure> measures;
-    private final List<QueryFilter> filters;
+    private final QueryFilterTree filterTree;
     private final QuerySignature signature;
 
     public LogicalQueryPlan(ResourceRef resource,
@@ -23,6 +23,17 @@ public class LogicalQueryPlan {
                             List<QueryDimension> dimensions,
                             List<QueryMeasure> measures,
                             List<QueryFilter> filters,
+                            QuerySignature signature) {
+        this(resource, timeWindow, timeGranularity, dimensions, measures,
+                QueryFilterTree.allOf(filters), signature);
+    }
+
+    public LogicalQueryPlan(ResourceRef resource,
+                            QueryTimeWindow timeWindow,
+                            TimeGranularity timeGranularity,
+                            List<QueryDimension> dimensions,
+                            List<QueryMeasure> measures,
+                            QueryFilterTree filterTree,
                             QuerySignature signature) {
         this.resource = resource;
         this.timeWindow = timeWindow;
@@ -33,9 +44,9 @@ public class LogicalQueryPlan {
         this.measures = measures == null
                 ? Collections.<QueryMeasure>emptyList()
                 : Collections.unmodifiableList(new ArrayList<QueryMeasure>(measures));
-        this.filters = filters == null
-                ? Collections.<QueryFilter>emptyList()
-                : Collections.unmodifiableList(new ArrayList<QueryFilter>(filters));
+        this.filterTree = filterTree == null
+                ? QueryFilterTree.allOf(Collections.<QueryFilter>emptyList())
+                : filterTree;
         this.signature = signature;
     }
 
@@ -60,7 +71,11 @@ public class LogicalQueryPlan {
     }
 
     public List<QueryFilter> getFilters() {
-        return filters;
+        return filterTree.flatten();
+    }
+
+    public QueryFilterTree getFilterTree() {
+        return filterTree;
     }
 
     public QuerySignature getSignature() {

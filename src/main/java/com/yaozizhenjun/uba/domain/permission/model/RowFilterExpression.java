@@ -2,6 +2,7 @@ package com.yaozizhenjun.uba.domain.permission.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class RowFilterExpression {
 
@@ -26,10 +27,17 @@ public class RowFilterExpression {
         this.rightLabel = rightLabel;
     }
 
-    public ResolvedRowFilter resolve(UserPermissionContext userContext, String denyAllValue) {
-        List<String> values = FilterValueType.USER_ATTRIBUTE.equals(rightType)
-                ? userContext.resolveAttribute(rightValue, denyAllValue)
-                : parseLiteralValues(rightValue);
+    public ResolvedRowFilter resolve(UserPermissionContext userContext) {
+        List<String> values;
+        if (FilterValueType.USER_ATTRIBUTE.equals(rightType)) {
+            Optional<List<String>> resolvedValues = userContext.findAttributeValues(rightValue);
+            if (!resolvedValues.isPresent()) {
+                return ResolvedRowFilter.alwaysFalse();
+            }
+            values = resolvedValues.get();
+        } else {
+            values = parseLiteralValues(rightValue);
+        }
         return new ResolvedRowFilter(fieldName, operator, values);
     }
 

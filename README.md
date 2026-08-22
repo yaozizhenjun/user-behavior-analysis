@@ -55,7 +55,7 @@ interfaces.rest            资源、规则和决策 REST 接口
 - 授权对象使用部门 ID 或用户 ID 匹配，同时保存展示名称。
 - 规则中的常量和用户动态属性解析，多值属性可生成 `IN` / `NOT IN` 条件。
 - 同一资源下的多条命中规则全部按 `AND` 注入分析配置。
-- 用户属性缺失时注入 `__ROW_PERMISSION_DENY_ALL__`，按安全优先策略返回空结果。
+- 用户属性缺失时生成显式 `alwaysFalse` 权限条件，SQL 渲染为 `1 = 0`，避免否定操作符意外放行。
 - 每次规则变更递增 `policyVersion`，解析结果生成 SHA-256 权限指纹并参与缓存 Key。
 
 管理和决策接口：
@@ -71,6 +71,9 @@ PATCH  /api/row-permission/rules/{ruleId}/status
 DELETE /api/row-permission/rules/{ruleId}
 POST   /api/row-permission/decisions
 ```
+
+`/api/row-permission/decisions` 只接收 `resourceId + userId`。部门、城市等授权属性必须由服务端实现
+`UserPermissionContextProvider`，从可信身份或组织数据源解析；未配置适配器时，对存在行权限的资源拒绝执行。
 
 完整的页面、数据模型、异常策略以及预跑/查值接入设计见
 [行权限详细设计](docs/row-permission-detailed-design.md)。
@@ -106,11 +109,6 @@ POST /api/analysis/query
 {
   "tenantId": "default",
   "userId": "U001",
-  "userName": "测试用户",
-  "departmentIds": ["D001"],
-  "userAttributes": {
-    "cityCodes": ["110000", "120000"]
-  },
   "preRun": false,
   "resourceId": "event_payment",
   "startDate": "2026-07-01",
@@ -127,9 +125,13 @@ POST /api/analysis/query
       "rollingWindowDays": 7
     }
   ],
-  "filters": [
-    { "field": "event_name", "operator": "EQ", "value": "payment" }
-  ]
+  "filterTree": {
+    "relation": "OR",
+    "conditions": [
+      { "field": "event_name", "operator": "EQ", "value": "payment" },
+      { "field": "event_name", "operator": "EQ", "value": "refund" }
+    ]
+  }
 }
 ```
 

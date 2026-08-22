@@ -8,6 +8,7 @@ import com.yaozizhenjun.uba.domain.analysis.model.MetricAggregation;
 import com.yaozizhenjun.uba.domain.query.model.LogicalQueryPlan;
 import com.yaozizhenjun.uba.domain.query.model.QueryDimension;
 import com.yaozizhenjun.uba.domain.query.model.QueryFilter;
+import com.yaozizhenjun.uba.domain.query.model.QueryFilterTree;
 import com.yaozizhenjun.uba.domain.query.model.QueryMeasure;
 import com.yaozizhenjun.uba.domain.query.model.QueryTimeWindow;
 import com.yaozizhenjun.uba.domain.query.model.SqlPlan;
@@ -173,12 +174,33 @@ public class StarRocksSqlRenderer implements SqlRenderer {
     }
 
     private void appendFilters(StringBuilder sql, LogicalQueryPlan plan, String indent) {
-        for (QueryFilter filter : plan.getFilters()) {
-            sql.append("\n").append(indent).append("AND ").append(renderFilter(filter));
+        String expression = renderFilterTree(plan.getFilterTree());
+        if (expression != null) {
+            sql.append("\n").append(indent).append("AND ").append(expression);
         }
     }
 
+    private String renderFilterTree(QueryFilterTree tree) {
+        List<String> expressions = new ArrayList<String>();
+        for (QueryFilter filter : tree.getFilters()) {
+            expressions.add(renderFilter(filter));
+        }
+        for (QueryFilterTree group : tree.getGroups()) {
+            String groupExpression = renderFilterTree(group);
+            if (groupExpression != null) {
+                expressions.add(groupExpression);
+            }
+        }
+        if (expressions.isEmpty()) {
+            return null;
+        }
+        return "(" + joinExpressions(expressions, " " + tree.getRelation() + " ") + ")";
+    }
+
     private String renderFilter(QueryFilter filter) {
+        if (filter.isAlwaysFalse()) {
+            return "1 = 0";
+        }
         String operator = filter.getOperator() == null ? "EQ" : filter.getOperator().toUpperCase();
         if ("EQ".equals(operator)) {
             return filter.getField() + " = '" + escape(filter.getValue()) + "'";
@@ -216,10 +238,14 @@ public class StarRocksSqlRenderer implements SqlRenderer {
     }
 
     private String join(List<String> values) {
+        return joinExpressions(values, ", ");
+    }
+
+    private String joinExpressions(List<String> values, String delimiter) {
         StringBuilder joined = new StringBuilder();
         for (String value : values) {
             if (joined.length() > 0) {
-                joined.append(", ");
+                joined.append(delimiter);
             }
             joined.append(value);
         }

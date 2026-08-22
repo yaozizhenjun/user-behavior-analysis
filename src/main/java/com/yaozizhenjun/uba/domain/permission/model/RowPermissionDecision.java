@@ -62,6 +62,10 @@ public class RowPermissionDecision {
     private String canonicalValue() {
         List<String> filterValues = new ArrayList<String>();
         for (ResolvedRowFilter filter : filters) {
+            if (filter.isAlwaysFalse()) {
+                filterValues.add("ALWAYS_FALSE");
+                continue;
+            }
             List<String> values = new ArrayList<String>(filter.getValues());
             Collections.sort(values);
             filterValues.add(filter.getFieldName() + ":" + filter.getOperator() + ":" + values);

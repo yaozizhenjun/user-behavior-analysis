@@ -9,6 +9,7 @@ public class QueryFilter {
     private final String field;
     private final String operator;
     private final List<String> values;
+    private final boolean alwaysFalse;
 
     public QueryFilter(String field, String operator, String value) {
         this(field, operator, value == null
@@ -17,11 +18,20 @@ public class QueryFilter {
     }
 
     public QueryFilter(String field, String operator, List<String> values) {
+        this(field, operator, values, false);
+    }
+
+    private QueryFilter(String field, String operator, List<String> values, boolean alwaysFalse) {
         this.field = field;
         this.operator = operator;
         this.values = values == null
                 ? Collections.<String>emptyList()
                 : Collections.unmodifiableList(new ArrayList<String>(values));
+        this.alwaysFalse = alwaysFalse;
+    }
+
+    public static QueryFilter alwaysFalse() {
+        return new QueryFilter(null, null, Collections.<String>emptyList(), true);
     }
 
     public String getField() {
@@ -38,5 +48,9 @@ public class QueryFilter {
 
     public List<String> getValues() {
         return values;
+    }
+
+    public boolean isAlwaysFalse() {
+        return alwaysFalse;
     }
 }

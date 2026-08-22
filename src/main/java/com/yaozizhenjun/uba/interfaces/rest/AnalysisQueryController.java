@@ -15,11 +15,11 @@ import com.yaozizhenjun.uba.domain.analysis.model.MetricSpec;
 import com.yaozizhenjun.uba.domain.analysis.model.ResourceRef;
 import com.yaozizhenjun.uba.domain.analysis.model.TimeGranularity;
 import com.yaozizhenjun.uba.domain.analysis.model.TimeRange;
-import com.yaozizhenjun.uba.domain.permission.model.UserPermissionContext;
 import com.yaozizhenjun.uba.interfaces.dto.AnalysisQueryRequest;
 import com.yaozizhenjun.uba.interfaces.dto.AnalysisQueryResponse;
 import com.yaozizhenjun.uba.interfaces.dto.DimensionRequest;
 import com.yaozizhenjun.uba.interfaces.dto.FilterRequest;
+import com.yaozizhenjun.uba.interfaces.dto.FilterTreeRequest;
 import com.yaozizhenjun.uba.interfaces.dto.MetricRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,13 +46,7 @@ public class AnalysisQueryController {
     public AnalysisQueryResponse query(@Valid @RequestBody AnalysisQueryRequest request) {
         AnalysisQueryResult result = analysisQueryApplicationService.query(
                 toConfig(request),
-                toContext(request),
-                new UserPermissionContext(
-                        defaultString(request.getUserId(), "anonymous"),
-                        request.getUserName(),
-                        request.getDepartmentIds(),
-                        request.getUserAttributes()
-                )
+                toContext(request)
         );
         AnalysisQueryResponse response = new AnalysisQueryResponse();
         response.setSql(result.getSql());
@@ -76,7 +70,28 @@ public class AnalysisQueryController {
                 parseTimeGranularity(request.getTimeGranularity()),
                 toDimensions(request.getDimensions()),
                 toMetrics(request.getMetrics()),
-                new FilterTree("AND", toFilters(request.getFilters()))
+                toFilterTree(request)
+        );
+    }
+
+    private FilterTree toFilterTree(AnalysisQueryRequest request) {
+        if (request.getFilterTree() == null) {
+            return new FilterTree("AND", toFilters(request.getFilters()));
+        }
+        return toFilterTree(request.getFilterTree());
+    }
+
+    private FilterTree toFilterTree(FilterTreeRequest request) {
+        List<FilterTree> groups = new ArrayList<FilterTree>();
+        if (request.getGroups() != null) {
+            for (FilterTreeRequest group : request.getGroups()) {
+                groups.add(toFilterTree(group));
+            }
+        }
+        return new FilterTree(
+                defaultString(request.getRelation(), "AND"),
+                toFilters(request.getConditions()),
+                groups
         );
     }
 

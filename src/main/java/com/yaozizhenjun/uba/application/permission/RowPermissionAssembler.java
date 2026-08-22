@@ -7,7 +7,6 @@ import com.yaozizhenjun.uba.domain.permission.model.RowFilterExpression;
 import com.yaozizhenjun.uba.domain.permission.model.RowPermissionDecision;
 import com.yaozizhenjun.uba.domain.permission.model.RowPermissionResource;
 import com.yaozizhenjun.uba.domain.permission.model.RowPermissionRule;
-import com.yaozizhenjun.uba.domain.permission.model.UserPermissionContext;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -87,15 +86,11 @@ final class RowPermissionAssembler {
         return expressions;
     }
 
-    static UserPermissionContext toUserContext(RowPermissionDtos.UserContextDto dto) {
-        return new UserPermissionContext(dto.userId, dto.userName, dto.departmentIds, dto.attributes);
-    }
-
     static RowPermissionDtos.DecisionResponse toDecisionResponse(RowPermissionDecision decision,
-                                                                 UserPermissionContext userContext) {
+                                                                 String userId) {
         RowPermissionDtos.DecisionResponse response = new RowPermissionDtos.DecisionResponse();
         response.resourceId = decision.getResourceId();
-        response.userId = userContext.getUserId();
+        response.userId = userId;
         response.matched = decision.isMatched();
         response.matchedRuleIds.addAll(decision.getMatchedRuleIds());
         response.policyVersion = decision.getPolicyVersion();
@@ -105,6 +100,7 @@ final class RowPermissionAssembler {
             view.fieldName = filter.getFieldName();
             view.operator = filter.getOperator();
             view.values.addAll(filter.getValues());
+            view.alwaysFalse = filter.isAlwaysFalse();
             response.filters.add(view);
         }
         return response;

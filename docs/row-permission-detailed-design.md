@@ -625,13 +625,13 @@ city IN user.cityNames
 
 但当前用户上下文中没有 `cityNames`，则不能放行。
 
-建议生成永不命中的过滤条件：
+生成与字段值及操作符无关的显式 deny-all 条件，SQL 层翻译为：
 
 ```text
-city = __ROW_PERMISSION_DENY_ALL__
+1 = 0
 ```
 
-这样结果为空，避免因用户属性缺失造成越权。
+这样即使原操作符是 `NE` 或 `NOT_IN`，结果也必然为空，避免因用户属性缺失造成越权。
 
 ### 6.10 resourcePolicyVersion
 
@@ -713,15 +713,17 @@ public interface AnalysisResourceExtractor {
 ```java
 public class AnalysisRowPermissionEnhancer {
 
-    public EnhancedAnalysisConfig enhance(AnalysisConfig config, UserContext userContext) {
+    public EnhancedAnalysisConfig enhance(AnalysisConfig config, String userId) {
         List<String> resourceIds = resourceExtractor.extractResourceIds(config);
-        RowPermissionDecision decision = decisionService.decide(resourceIds, userContext);
+        RowPermissionDecision decision = decisionService.decide(resourceIds, userId);
         AnalysisConfig enhancedConfig = config.copy();
         enhancedConfig.addSystemFilters(decision.getFilters());
         return new EnhancedAnalysisConfig(enhancedConfig, decision);
     }
 }
 ```
+
+`decisionService` 内部通过 `UserPermissionContextProvider` 从可信身份或组织数据源解析用户上下文，不能采用分析请求体传入的部门、城市等授权属性。
 
 输出：
 
@@ -1118,13 +1120,13 @@ analysis:data:v2:{configHash}:{requestHash}:{rowPermissionHash}
 city IN user.cityNames
 ```
 
-解析不到 `user.cityNames` 时，生成 deny-all 条件：
+解析不到 `user.cityNames` 时，生成显式 deny-all 条件。该状态不依赖字段值或操作符，SQL 层统一翻译为恒假表达式：
 
 ```text
-city = __ROW_PERMISSION_DENY_ALL__
+1 = 0
 ```
 
-并记录告警日志。
+不能使用特殊字符串占位，因为在 `NE`、`NOT_IN` 等否定操作符下可能意外放行数据。同时记录告警日志。
 
 ### 9.2 条件树解析失败
 

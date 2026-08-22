@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class UserPermissionContext {
 
@@ -25,10 +26,10 @@ public class UserPermissionContext {
         this.attributes = immutableAttributes(attributes);
     }
 
-    public List<String> resolveAttribute(String attributeName, String fallbackValue) {
+    public Optional<List<String>> findAttributeValues(String attributeName) {
         List<String> values = attributes.get(attributeName);
         if (values == null || values.isEmpty()) {
-            return Collections.singletonList(fallbackValue);
+            return Optional.empty();
         }
         List<String> nonBlankValues = new ArrayList<String>();
         for (String value : values) {
@@ -37,8 +38,8 @@ public class UserPermissionContext {
             }
         }
         return nonBlankValues.isEmpty()
-                ? Collections.singletonList(fallbackValue)
-                : Collections.unmodifiableList(nonBlankValues);
+                ? Optional.<List<String>>empty()
+                : Optional.of(Collections.unmodifiableList(nonBlankValues));
     }
 
     public String getUserId() {

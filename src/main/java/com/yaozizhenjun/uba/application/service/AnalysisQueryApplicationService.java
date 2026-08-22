@@ -14,7 +14,6 @@ import com.yaozizhenjun.uba.domain.acceleration.model.EngineType;
 import com.yaozizhenjun.uba.domain.acceleration.service.AccelerationPlanner;
 import com.yaozizhenjun.uba.domain.analysis.model.AnalysisConfig;
 import com.yaozizhenjun.uba.domain.permission.model.RowPermissionDecision;
-import com.yaozizhenjun.uba.domain.permission.model.UserPermissionContext;
 import com.yaozizhenjun.uba.domain.query.model.LogicalQueryPlan;
 import com.yaozizhenjun.uba.domain.query.model.SqlPlan;
 import com.yaozizhenjun.uba.domain.query.service.LogicalQueryPlanBuilder;
@@ -22,7 +21,6 @@ import com.yaozizhenjun.uba.shared.exception.UnsupportedEngineException;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -53,16 +51,8 @@ public class AnalysisQueryApplicationService {
     }
 
     public AnalysisQueryResult query(AnalysisConfig config, AccelerationContext context) {
-        return query(config, context, new UserPermissionContext(
-                context.getUserId(), null, Collections.<String>emptyList(),
-                Collections.<String, List<String>>emptyMap()));
-    }
-
-    public AnalysisQueryResult query(AnalysisConfig config,
-                                     AccelerationContext context,
-                                     UserPermissionContext userPermissionContext) {
         RowPermissionDecision permissionDecision = rowPermissionDecisionService.decide(
-                config.getResource().getResourceId(), userPermissionContext);
+                config.getResource().getResourceId(), context.getUserId());
         AnalysisConfig executableConfig = rowPermissionEnhancer.enhance(config, permissionDecision);
         AccelerationContext permissionAwareContext = context.withRowPermissionFingerprint(
                 permissionDecision.getFingerprint());

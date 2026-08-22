@@ -9,6 +9,7 @@ public class FilterCondition {
     private final String field;
     private final String operator;
     private final List<String> values;
+    private final boolean alwaysFalse;
 
     public FilterCondition(String field, String operator, String value) {
         this(field, operator, value == null
@@ -17,11 +18,20 @@ public class FilterCondition {
     }
 
     public FilterCondition(String field, String operator, List<String> values) {
+        this(field, operator, values, false);
+    }
+
+    private FilterCondition(String field, String operator, List<String> values, boolean alwaysFalse) {
         this.field = field;
         this.operator = operator;
         this.values = values == null
                 ? Collections.<String>emptyList()
                 : Collections.unmodifiableList(new ArrayList<String>(values));
+        this.alwaysFalse = alwaysFalse;
+    }
+
+    public static FilterCondition alwaysFalse() {
+        return new FilterCondition(null, null, Collections.<String>emptyList(), true);
     }
 
     public String getField() {
@@ -38,5 +48,9 @@ public class FilterCondition {
 
     public List<String> getValues() {
         return values;
+    }
+
+    public boolean isAlwaysFalse() {
+        return alwaysFalse;
     }
 }

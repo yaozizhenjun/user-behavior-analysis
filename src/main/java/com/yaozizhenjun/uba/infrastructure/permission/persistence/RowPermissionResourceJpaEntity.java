@@ -11,6 +11,7 @@ import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.Table;
+import javax.persistence.Version;
 import java.time.LocalDateTime;
 
 @Entity
@@ -39,6 +40,10 @@ public class RowPermissionResourceJpaEntity {
 
     @Column(name = "policy_version", nullable = false)
     private long policyVersion;
+
+    @Version
+    @Column(name = "lock_version", nullable = false)
+    private long lockVersion;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

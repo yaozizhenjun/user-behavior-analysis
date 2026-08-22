@@ -12,9 +12,7 @@ import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 public final class RowPermissionDtos {
 
@@ -87,20 +85,11 @@ public final class RowPermissionDtos {
         public String rightLabel;
     }
 
-    public static class UserContextDto {
-        @NotBlank
-        public String userId;
-        public String userName;
-        public List<String> departmentIds = new ArrayList<String>();
-        public Map<String, List<String>> attributes = new LinkedHashMap<String, List<String>>();
-    }
-
     public static class DecisionRequest {
         @NotBlank
         public String resourceId;
-        @Valid
-        @NotNull
-        public UserContextDto user;
+        @NotBlank
+        public String userId;
     }
 
     public static class ResolvedFilterView {
@@ -108,6 +97,7 @@ public final class RowPermissionDtos {
         public FilterOperator operator;
         public List<String> values = new ArrayList<String>();
         public String source = "ROW_PERMISSION";
+        public boolean alwaysFalse;
     }
 
     public static class DecisionResponse {
@@ -120,7 +110,4 @@ public final class RowPermissionDtos {
         public String fingerprint;
     }
 
-    public static Map<String, List<String>> emptyAttributes() {
-        return Collections.emptyMap();
-    }
 }

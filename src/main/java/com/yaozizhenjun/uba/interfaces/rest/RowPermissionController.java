@@ -5,7 +5,6 @@ import com.yaozizhenjun.uba.application.permission.RowPermissionDecisionApplicat
 import com.yaozizhenjun.uba.application.permission.dto.RowPermissionDtos;
 import com.yaozizhenjun.uba.domain.permission.model.RowPermissionDecision;
 import com.yaozizhenjun.uba.domain.permission.model.RuleStatus;
-import com.yaozizhenjun.uba.domain.permission.model.UserPermissionContext;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -83,21 +82,15 @@ public class RowPermissionController {
     @PostMapping("/decisions")
     public RowPermissionDtos.DecisionResponse decide(
             @Valid @RequestBody RowPermissionDtos.DecisionRequest request) {
-        UserPermissionContext userContext = new UserPermissionContext(
-                request.user.userId,
-                request.user.userName,
-                request.user.departmentIds,
-                request.user.attributes
-        );
-        RowPermissionDecision decision = decisionService.decide(request.resourceId, userContext);
-        return toResponse(decision, userContext);
+        RowPermissionDecision decision = decisionService.decide(request.resourceId, request.userId);
+        return toResponse(decision, request.userId);
     }
 
     private RowPermissionDtos.DecisionResponse toResponse(RowPermissionDecision decision,
-                                                          UserPermissionContext userContext) {
+                                                          String userId) {
         RowPermissionDtos.DecisionResponse response = new RowPermissionDtos.DecisionResponse();
         response.resourceId = decision.getResourceId();
-        response.userId = userContext.getUserId();
+        response.userId = userId;
         response.matched = decision.isMatched();
         response.matchedRuleIds.addAll(decision.getMatchedRuleIds());
         response.policyVersion = decision.getPolicyVersion();
@@ -107,6 +100,7 @@ public class RowPermissionController {
             view.fieldName = filter.getFieldName();
             view.operator = filter.getOperator();
             view.values.addAll(filter.getValues());
+            view.alwaysFalse = filter.isAlwaysFalse();
             response.filters.add(view);
         });
         return response;
