@@ -19,6 +19,7 @@ import com.yaozizhenjun.uba.interfaces.dto.AnalysisQueryRequest;
 import com.yaozizhenjun.uba.interfaces.dto.AnalysisQueryResponse;
 import com.yaozizhenjun.uba.interfaces.dto.DimensionRequest;
 import com.yaozizhenjun.uba.interfaces.dto.FilterRequest;
+import com.yaozizhenjun.uba.interfaces.dto.FilterTreeRequest;
 import com.yaozizhenjun.uba.interfaces.dto.MetricRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,10 +44,16 @@ public class AnalysisQueryController {
 
     @PostMapping("/query")
     public AnalysisQueryResponse query(@Valid @RequestBody AnalysisQueryRequest request) {
-        AnalysisQueryResult result = analysisQueryApplicationService.query(toConfig(request), toContext(request));
+        AnalysisQueryResult result = analysisQueryApplicationService.query(
+                toConfig(request),
+                toContext(request)
+        );
         AnalysisQueryResponse response = new AnalysisQueryResponse();
         response.setSql(result.getSql());
         response.setCacheKey(result.getCacheKey());
+        response.setSelectedPlanId(result.getSelectedPlanId());
+        response.setCandidatePlanCount(result.getCandidatePlanCount());
+        response.setSelectedPlanCost(result.getSelectedPlanCost());
         response.setAccelerationStrategies(result.getAccelerationStrategies());
         response.setRows(result.getRows());
         return response;
@@ -63,7 +70,28 @@ public class AnalysisQueryController {
                 parseTimeGranularity(request.getTimeGranularity()),
                 toDimensions(request.getDimensions()),
                 toMetrics(request.getMetrics()),
-                new FilterTree("AND", toFilters(request.getFilters()))
+                toFilterTree(request)
+        );
+    }
+
+    private FilterTree toFilterTree(AnalysisQueryRequest request) {
+        if (request.getFilterTree() == null) {
+            return new FilterTree("AND", toFilters(request.getFilters()));
+        }
+        return toFilterTree(request.getFilterTree());
+    }
+
+    private FilterTree toFilterTree(FilterTreeRequest request) {
+        List<FilterTree> groups = new ArrayList<FilterTree>();
+        if (request.getGroups() != null) {
+            for (FilterTreeRequest group : request.getGroups()) {
+                groups.add(toFilterTree(group));
+            }
+        }
+        return new FilterTree(
+                defaultString(request.getRelation(), "AND"),
+                toFilters(request.getConditions()),
+                groups
         );
     }
 
@@ -111,7 +139,9 @@ public class AnalysisQueryController {
         }
         List<FilterCondition> filters = new ArrayList<FilterCondition>();
         for (FilterRequest request : requests) {
-            filters.add(new FilterCondition(request.getField(), request.getOperator(), request.getValue()));
+            filters.add(request.getValues() == null || request.getValues().isEmpty()
+                    ? new FilterCondition(request.getField(), request.getOperator(), request.getValue())
+                    : new FilterCondition(request.getField(), request.getOperator(), request.getValues()));
         }
         return filters;
     }

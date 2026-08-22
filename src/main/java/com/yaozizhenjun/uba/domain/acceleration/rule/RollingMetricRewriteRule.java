@@ -7,12 +7,10 @@ import com.yaozizhenjun.uba.domain.acceleration.model.CostEstimate;
 import com.yaozizhenjun.uba.domain.analysis.model.MetricAggregation;
 import com.yaozizhenjun.uba.domain.query.model.LogicalQueryPlan;
 import com.yaozizhenjun.uba.domain.query.model.QueryMeasure;
-import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-@Component
 public class RollingMetricRewriteRule implements AccelerationRule {
 
     @Override

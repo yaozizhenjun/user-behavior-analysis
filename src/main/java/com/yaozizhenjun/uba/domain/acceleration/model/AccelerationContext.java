@@ -8,6 +8,7 @@ public class AccelerationContext {
     private final boolean preRun;
     private final EngineCapability engineCapability;
     private final FreshnessRequirement freshnessRequirement;
+    private final String rowPermissionFingerprint;
 
     public AccelerationContext(EngineType engineType,
                                String tenantId,
@@ -15,12 +16,23 @@ public class AccelerationContext {
                                boolean preRun,
                                EngineCapability engineCapability,
                                FreshnessRequirement freshnessRequirement) {
+        this(engineType, tenantId, userId, preRun, engineCapability, freshnessRequirement, "none");
+    }
+
+    public AccelerationContext(EngineType engineType,
+                               String tenantId,
+                               String userId,
+                               boolean preRun,
+                               EngineCapability engineCapability,
+                               FreshnessRequirement freshnessRequirement,
+                               String rowPermissionFingerprint) {
         this.engineType = engineType;
         this.tenantId = tenantId;
         this.userId = userId;
         this.preRun = preRun;
         this.engineCapability = engineCapability;
         this.freshnessRequirement = freshnessRequirement;
+        this.rowPermissionFingerprint = rowPermissionFingerprint == null ? "none" : rowPermissionFingerprint;
     }
 
     public EngineType getEngineType() {
@@ -45,5 +57,21 @@ public class AccelerationContext {
 
     public FreshnessRequirement getFreshnessRequirement() {
         return freshnessRequirement;
+    }
+
+    public String getRowPermissionFingerprint() {
+        return rowPermissionFingerprint;
+    }
+
+    public AccelerationContext withRowPermissionFingerprint(String fingerprint) {
+        return new AccelerationContext(
+                engineType,
+                tenantId,
+                userId,
+                preRun,
+                engineCapability,
+                freshnessRequirement,
+                fingerprint
+        );
     }
 }

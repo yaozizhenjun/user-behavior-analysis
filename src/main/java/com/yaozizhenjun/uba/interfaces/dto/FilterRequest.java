@@ -1,10 +1,13 @@
 package com.yaozizhenjun.uba.interfaces.dto;
 
+import java.util.List;
+
 public class FilterRequest {
 
     private String field;
     private String operator;
     private String value;
+    private List<String> values;
 
     public String getField() {
         return field;
@@ -28,5 +31,13 @@ public class FilterRequest {
 
     public void setValue(String value) {
         this.value = value;
+    }
+
+    public List<String> getValues() {
+        return values;
+    }
+
+    public void setValues(List<String> values) {
+        this.values = values;
     }
 }

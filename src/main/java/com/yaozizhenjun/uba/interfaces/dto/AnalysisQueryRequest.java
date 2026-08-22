@@ -6,6 +6,7 @@ import java.util.List;
 public class AnalysisQueryRequest {
 
     private String tenantId;
+    @NotBlank
     private String userId;
     private boolean preRun;
 
@@ -24,6 +25,7 @@ public class AnalysisQueryRequest {
     private List<DimensionRequest> dimensions;
     private List<MetricRequest> metrics;
     private List<FilterRequest> filters;
+    private FilterTreeRequest filterTree;
 
     public String getTenantId() {
         return tenantId;
@@ -119,5 +121,13 @@ public class AnalysisQueryRequest {
 
     public void setFilters(List<FilterRequest> filters) {
         this.filters = filters;
+    }
+
+    public FilterTreeRequest getFilterTree() {
+        return filterTree;
+    }
+
+    public void setFilterTree(FilterTreeRequest filterTree) {
+        this.filterTree = filterTree;
     }
 }

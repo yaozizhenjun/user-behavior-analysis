@@ -5,12 +5,10 @@ import com.yaozizhenjun.uba.domain.acceleration.model.AccelerationContext;
 import com.yaozizhenjun.uba.domain.acceleration.model.AccelerationType;
 import com.yaozizhenjun.uba.domain.acceleration.model.CostEstimate;
 import com.yaozizhenjun.uba.domain.query.model.LogicalQueryPlan;
-import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-@Component
 public class PrefixIndexMatchRule implements AccelerationRule {
 
     @Override
